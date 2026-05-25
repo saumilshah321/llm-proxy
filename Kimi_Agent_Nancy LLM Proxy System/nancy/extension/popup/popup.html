@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nancy Token Harvester</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      width: 380px;
+      min-height: 500px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 16px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: white;
+    }
+    
+    .header p {
+      font-size: 11px;
+      color: rgba(255,255,255,0.7);
+      margin-top: 4px;
+    }
+    
+    .status-bar {
+      display: flex;
+      justify-content: space-around;
+      padding: 12px;
+      background: #12121a;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    
+    .stat {
+      text-align: center;
+    }
+    
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #667eea;
+    }
+    
+    .stat-label {
+      font-size: 10px;
+      color: #666;
+      text-transform: uppercase;
+    }
+    
+    .section {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .provider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    
+    .provider-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #12121a;
+      border-radius: 8px;
+      border: 1px solid #1e1e2e;
+    }
+    
+    .provider-name {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    
+    .provider-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    
+    .status-dot.active { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .status-dot.inactive { background: #ef4444; }
+    .status-dot.pending { background: #f59e0b; }
+    
+    .server-config {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .server-config input {
+      flex: 1;
+      padding: 8px 10px;
+      background: #12121a;
+      border: 1px solid #1e1e2e;
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 12px;
+    }
+    
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #5a6fd6;
+    }
+    
+    .btn-secondary {
+      background: #1e1e2e;
+      color: #e0e0e0;
+      border: 1px solid #2e2e3e;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+    }
+    
+    .actions .btn {
+      flex: 1;
+    }
+    
+    .health-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #12121a;
+    }
+    
+    .health-status {
+      font-size: 12px;
+    }
+    
+    .health-status.healthy { color: #4ade80; }
+    .health-status.degraded { color: #f59e0b; }
+    .health-status.down { color: #ef4444; }
+    
+    .log-area {
+      max-height: 100px;
+      overflow-y: auto;
+      font-size: 10px;
+      font-family: 'Courier New', monospace;
+      color: #666;
+      padding: 8px;
+      background: #0a0a0f;
+    }
+    
+    .log-entry {
+      padding: 2px 0;
+      border-bottom: 1px solid #1e1e2e;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Nancy</h1>
+    <p>Web LLM Proxy Token Harvester</p>
+  </div>
+  
+  <div class="status-bar">
+    <div class="stat">
+      <div class="stat-value" id="activeTokens">0</div>
+      <div class="stat-label">Active</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="totalTokens">0</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="totalUses">0</div>
+      <div class="stat-label">Uses</div>
+    </div>
+  </div>
+  
+  <div class="section">
+    <div class="section-title">
+      Providers
+    </div>
+    <div class="provider-list" id="providerList">
+      <div class="provider-item">
+        <span class="provider-name">Loading...</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="section">
+    <div class="section-title">Server URL</div>
+    <div class="server-config">
+      <input type="text" id="serverUrl" placeholder="http://localhost:8000" value="http://localhost:8000">
+      <button class="btn btn-primary" id="saveUrl">Save</button>
+    </div>
+  </div>
+  
+  <div class="health-indicator">
+    <div class="status-dot" id="healthDot"></div>
+    <span class="health-status" id="healthText">Checking...</span>
+  </div>
+  
+  <div class="actions">
+    <button class="btn btn-primary" id="extractAll">Extract All</button>
+    <button class="btn btn-secondary" id="checkHealth">Health Check</button>
+  </div>
+  
+  <div class="log-area" id="logArea"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nancy Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            nancy: { 500: '#667eea', 400: '#7676fa', 950: '#0a0a1a' },
+            dark: { 900: '#0a0a0f', 800: '#12121a', 700: '#1e1e2e', 600: '#2a2a3e' }
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { scrollbar-width: thin; scrollbar-color: #2a2a3e #0a0a0f; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0a0a0f; color: #e0e0e0; }
+    .card { background: #12121a; border: 1px solid #1e1e2e; border-radius: 0.75rem; padding: 1.25rem; }
+    .card-hover { transition: all 0.2s; }
+    .card-hover:hover { border-color: rgba(102, 126, 234, 0.3); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .status-dot.active { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .status-dot.warning { background: #f59e0b; }
+    .status-dot.error { background: #ef4444; }
+    .code-block { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #0a0a0f; border-radius: 0.5rem; padding: 1rem; overflow-x: auto; border: 1px solid #1e1e2e; }
+    .chat-msg-user { background: #667eea; color: white; border-radius: 0.75rem; padding: 0.5rem 0.75rem; max-width: 80%; margin-left: auto; }
+    .chat-msg-bot { background: #1e1e2e; color: #d0d0d0; border-radius: 0.75rem; padding: 0.5rem 0.75rem; max-width: 80%; }
+    .provider-meta { color: #666; font-size: 10px; font-weight: 700; width: 28px; height: 28px; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="bg-dark-800 border-b border-dark-700">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-nancy-500 to-purple-600 flex items-center justify-center shadow-lg">
+          <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-white tracking-tight">Nancy</h1>
+          <p class="text-xs text-gray-500">Web LLM Proxy Dashboard</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-sm text-gray-400">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="server" class="w-4 h-4"></i>
+          <span id="version">v1.0.0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span id="uptime">--</span>
+        </div>
+        <div class="status-dot active" id="healthDot"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-6 space-y-6">
+    <!-- Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="statsGrid"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Providers -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+              <i data-lucide="server" class="w-5 h-5 text-nancy-400"></i>
+              Provider Status
+            </h2>
+            <span class="text-xs text-gray-500" id="providerCount">0 providers</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="providerGrid"></div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card">
+          <h2 class="text-lg font-semibold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-nancy-400"></i>
+            Token Usage
+          </h2>
+          <div class="h-64">
+            <canvas id="usageChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <!-- Chat -->
+        <div class="card flex flex-col" style="height: 500px;">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+              <i data-lucide="bot" class="w-5 h-5 text-nancy-400"></i>
+              Test Chat
+            </h2>
+            <select id="modelSelect" class="bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm text-gray-300 focus:outline-none focus:border-nancy-500">
+              <option value="gpt-4o">GPT-4o</option>
+              <option value="deepseek-chat">DeepSeek V3</option>
+              <option value="kimi-k2.5">Kimi K2.5</option>
+              <option value="qwen-max">Qwen Max</option>
+              <option value="glm-4">GLM-4</option>
+            </select>
+          </div>
+          <div id="chatArea" class="flex-1 overflow-y-auto bg-dark-900 rounded-lg p-3 space-y-3 mb-3" style="max-height: 380px;">
+            <div class="text-gray-600 text-sm text-center mt-20">Send a message to test Nancy</div>
+          </div>
+          <form id="chatForm" class="flex gap-2">
+            <input type="text" id="chatInput" placeholder="Type a message..." 
+              class="flex-1 bg-dark-900 border border-dark-700 rounded-lg px-4 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-nancy-500">
+            <button type="submit" id="sendBtn" class="px-4 py-2 bg-nancy-500 hover:bg-nancy-400 text-white rounded-lg font-medium text-sm transition-colors flex items-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- API Docs -->
+        <div class="card">
+          <h2 class="text-lg font-semibold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="book-open" class="w-5 h-5 text-nancy-400"></i>
+            API Endpoints
+          </h2>
+          <div class="space-y-2" id="endpointsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="text-center py-6 text-xs text-gray-600">
+      Nancy <span id="footerVersion">v1.0.0</span> &bull; Web LLM Proxy &bull; Built for Ultron
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

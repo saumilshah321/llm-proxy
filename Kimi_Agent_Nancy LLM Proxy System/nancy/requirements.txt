@@ -1,0 +1,27 @@
+# Nancy - Web LLM Proxy Dependencies
+# Python 3.10+
+
+# Web Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+
+# HTTP Client (async)
+httpx[http2]>=0.27.0
+
+# Data Validation
+pydantic>=2.9.0
+
+# Server Sent Events (streaming)
+sse-starlette>=2.1.0
+
+# CORS
+python-multipart>=0.0.12
+
+# Environment
+python-dotenv>=1.0.0
+
+# Optional: Rate limiting
+# slowapi>=0.1.9
+
+# Optional: Redis for distributed state
+# redis>=5.0.0

@@ -1,0 +1,84 @@
+{
+  "manifest_version": 3,
+  "name": "Nancy - Token Harvester",
+  "version": "1.0.0",
+  "description": "Auto-extract session tokens from ChatGPT, DeepSeek, Kimi, Qwen, Z.ai and send to Nancy proxy",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "webRequest",
+    "webNavigation",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.deepseek.com/*",
+    "https://www.kimi.com/*",
+    "https://chat.qwen.ai/*",
+    "https://chat.z.ai/*",
+    "https://build.nvidia.com/*",
+    "https://integrate.api.nvidia.com/*",
+    "http://localhost:*/*",
+    "https://*.hf.space/*",
+    "https://*.huggingface.space/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*"],
+      "js": ["content/chatgpt.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://chat.deepseek.com/*"],
+      "js": ["content/deepseek.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.kimi.com/*"],
+      "js": ["content/kimi.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://chat.qwen.ai/*"],
+      "js": ["content/qwen.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://chat.z.ai/*"],
+      "js": ["content/zai.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://build.nvidia.com/*"],
+      "js": ["content/nvidia_nim.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Nancy Token Harvester"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
